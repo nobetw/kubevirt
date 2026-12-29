@@ -1,6 +1,6 @@
 # Automate Windows Server deployment
 
-Choose `iso` for a new installation or `import` to migrate an existing Windows disk. The [Python entry point](scripts/deploy.py) and [PowerShell launcher](scripts/Deploy-Windows.ps1) prompt for the source. Both manual GitHub Actions workflows have a `source` dropdown. A terminal with no source setting prompts before planning or deploying. Legacy non-interactive runs default to ISO.
+Choose `iso` for a new installation or `import` to migrate an existing Windows disk. The [Python entry point](scripts/deploy.py) and [PowerShell launcher](scripts/Deploy-Windows.ps1) prompt for the source. Both GitHub Actions deployment workflows have a `source` dropdown. A terminal with no source setting prompts before planning or deploying. Legacy non-interactive runs default to ISO.
 
 | Entry point | `iso` | `import` |
 |---|---|---|
@@ -135,7 +135,18 @@ The VM uses names such as `win-app-01-windows-iso`, `win-app-01-virtio-iso` and 
 
 ## Set up GitHub Actions
 
-To produce a transfer ZIP without deploying, use the separate manual **Package Windows Server transfer** workflow. The [transfer guide](TRANSFER.md) explains how to check its source revision and verify the archive in each zone. The instructions below cover the two deployment workflows.
+From the repository's **Actions** tab, select a workflow, choose **Run workflow** and use the reviewed default branch. All four workflows start on demand. A push alone cannot deploy a VM.
+
+| Workflow | Where it runs | When to use it |
+|---|---|---|
+| **Validate KubeVirt toolkit** | GitHub-hosted Windows and Linux | Check the scripts with synthetic media, simulated services and disk conversion tests. No corporate credentials or runner are needed. |
+| **Package Windows Server transfer** | GitHub-hosted Linux | Build the kit with or without the briefing. Follow the [transfer guide](TRANSFER.md) to verify the inner ZIP and checksum. |
+| **Windows Server on KubeVirt via Windows jump host** | Self-hosted Windows | Use this for either JFrog source. Choose `iso` or `import`, then start with `preflight`. |
+| **Windows Server on KubeVirt** | Self-hosted Linux for ISO, Windows for import | Use locally staged ISOs on Linux or delegate an import to the Windows workflow. |
+
+The hosted validation workflow belongs to the source project. It uses the standalone publisher and its tests, which are excluded from the corporate transfer kit. A green hosted run checks the code. Only a preflight on your runner can check your actual media, permissions and cluster.
+
+**Before the Windows runner is available**, you can validate and package the project. Wait to dispatch a deployment job until the runner shows as online and idle in **Settings → Actions → Runners**. Jobs wait in the queue when there is no matching runner. For both JFrog routes, follow the [Windows setup checklist](WINDOWS-JUMP.md#optional-windows-github-actions-runner). Set `JUMP_CONFIG_PATH` and `KUBEVIRT_CONTEXT` only after the file and context exist under the runner account.
 
 Check in the entire `scripts` and `.github/workflows` directories together. The general workflow references the Windows workflow by its local path. Both must be present on the default branch. Keep media, exports, kubeconfigs, private JSON and token values outside the repository.
 
@@ -223,4 +234,4 @@ Operations for the same VM name share a concurrency group. Linux jobs allow 120 
 - **Stopped imported VM** — inspect the recorded disk identity and start manually with `virtctl -n NAMESPACE start VM_NAME --paused`. The script does not reinstall or reconnect its network.
 - **Stopped installation VM** — if Setup has completed, run `finalize`. Otherwise inspect the guest and, if appropriate, resume manually with `virtctl -n NAMESPACE start VM_NAME --paused` and reconnect VNC. A populated disk alone cannot prove Windows was installed.
 - **Timeout** — inspect `kubectl -n NAMESPACE get vm,vmi,dv,pvc,pods` and namespace events. Review [common failures](README.md#troubleshooting). Use the actual VM-specific names when inspecting disks. Resolve the cause before increasing timeouts.
-- **Testing** — run `python3 -B -m unittest discover -s tests -v` to run the offline plan and simulated lifecycle tests. Tests use synthetic images and fake cluster clients. Put `qemu-img` on PATH to include real OVF and OVA conversion checks. A live RKE2 deployment and GitHub-hosted workflow execution remain unverified.
+- **Testing.** Run `python3 -B -m unittest discover -s tests -v` for offline planning and simulated lifecycle tests. Put `qemu-img` on PATH to include actual OVF and OVA disk conversion checks. Use the hosted validation workflow to run both the Linux and Windows suites. Verify live RKE2 deployment and guest startup in a test environment.
