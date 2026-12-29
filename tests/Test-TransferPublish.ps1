@@ -119,7 +119,8 @@ try {
             }
             $zip = Join-Path $temp $name
             $python = if (Get-Command python3 -ErrorAction SilentlyContinue) { 'python3' } else { 'python' }
-            $build = 'import runpy,sys,pathlib; p=runpy.run_path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); out.write_bytes(p["make_zip"](p["collect"](p["ROOT"],"briefing" in out.name)))'
+            # Avoid embedded double quotes when Windows PowerShell passes -c to Python.
+            $build = "import runpy,sys,pathlib; p=runpy.run_path(sys.argv[1]); out=pathlib.Path(sys.argv[2]); out.write_bytes(p['make_zip'](p['collect'](p['ROOT'],'briefing' in out.name)))"
             & $python -I -B -c $build (Join-Path $project 'scripts/package_transfer.py') $zip
             if ($LASTEXITCODE) { throw 'Could not build offline fixture.' }
         }

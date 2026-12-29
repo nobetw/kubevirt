@@ -39,6 +39,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
 
@@ -49,13 +50,16 @@ jobs:
         run: powershell.exe -NoProfile -NonInteractive -File .\tests\Test-Transfer.ps1
 
       - name: Simulate Artifactory upload and read-only download
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -File .\tests\Test-TransferPublish.ps1
 
       - name: Test preflight and failure reports
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -File .\tests\Test-Preflight.ps1
 
       - name: Simulate fresh ISO installs and OVF or OVA imports
+        if: ${{ !cancelled() && steps.checkout.outcome == 'success' }}
         shell: powershell
         run: powershell.exe -NoProfile -NonInteractive -File .\tests\Test-JumpServer.ps1

@@ -8,7 +8,7 @@ Run this local check before making changes or generating caches in the folder.
 The manifest alone cannot establish who made the package. Exit 0 on success, 1 on failure.
 #>
 [CmdletBinding()]
-param([ValidateNotNullOrEmpty()][string]$Root = (Split-Path -Parent $PSScriptRoot))
+param([ValidateNotNullOrEmpty()][string]$Root)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -30,6 +30,8 @@ function Test-TransferTree([IO.DirectoryInfo]$Directory, [string]$Prefix) {
 }
 
 try {
+    # Windows PowerShell 5.1 can bind parameter defaults before PSScriptRoot is set.
+    if (!$PSBoundParameters.ContainsKey('Root')) { $Root = Split-Path -Parent $PSScriptRoot }
     $path = [IO.Path]::Combine($PWD.ProviderPath, $Root)
     if ($path -match '^[\\/]{2}' -or $path -match '::') { throw 'Use a local filesystem path.' }
     $tree = [IO.DirectoryInfo]::new($path)
