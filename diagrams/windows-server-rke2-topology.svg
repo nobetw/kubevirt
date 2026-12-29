@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1600" height="900" role="img" aria-labelledby="title description" font-family="Arial, Helvetica, sans-serif">
+  <title id="title">Technical topology for Windows Server on RKE2</title>
+  <desc id="description">The team builds a deployment ZIP from a reviewed GitHub commit. The corporate laptop checks the separately approved SHA-256 and file manifest, publishes the original ZIP and checksum to JFrog Artifactory and downloads both to verify them. The Windows jump server uses read-only access and repeats verification before extracting. A separate deployment runs mandatory preflight checks before any cluster changes. CDI receives separate ISOs or a converted QCOW2. Both Actions deployment workflows publish preflight.json after success or failure.</desc>
+  <rect width="1280" height="720" fill="#ffffff"/>
+  <defs>
+    <marker id="control" viewBox="0 0 16 14" refX="16" refY="7" markerWidth="16" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L16 7L0 14Z" fill="#284F6D"/></marker>
+    <marker id="data" viewBox="0 0 16 14" refX="16" refY="7" markerWidth="16" markerHeight="14" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L16 7L0 14Z" fill="#096D62"/></marker>
+  </defs>
+  <line x1="305" y1="211" x2="353" y2="211" stroke="#284F6D" stroke-width="3" marker-end="url(#control)"/>
+  <line x1="616" y1="211" x2="664" y2="211" stroke="#284F6D" stroke-width="3" marker-end="url(#control)"/>
+  <line x1="927" y1="211" x2="975" y2="211" stroke="#284F6D" stroke-width="3" marker-end="url(#control)"/>
+  <line x1="1106.5" y1="291" x2="1106.5" y2="373" stroke="#284F6D" stroke-width="3" marker-end="url(#control)"/>
+  <line x1="975" y1="453" x2="927" y2="453" stroke="#096D62" stroke-width="3" marker-end="url(#data)"/>
+  <line x1="664" y1="453" x2="616" y2="453" stroke="#096D62" stroke-width="3" marker-end="url(#data)"/>
+  <line x1="353" y1="453" x2="305" y2="453" stroke="#096D62" stroke-width="3" marker-end="url(#data)"/>
+  <g id="node-repo"><rect x="42" y="131" width="263" height="160" stroke="#7392A6" stroke-width="1.6" fill="#FFFFFF"/>
+    <text xml:space="preserve" x="173.5" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#112E42">GitHub repository</text>
+    <text xml:space="preserve" x="173.5" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Use a reviewed commit</text>
+    <text xml:space="preserve" x="173.5" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Build locally or in Actions</text>
+    <text xml:space="preserve" x="173.5" y="257" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Exclude media and secrets</text>
+  </g>
+  <g id="node-laptop"><rect x="353" y="131" width="263" height="160" stroke="#7392A6" stroke-width="1.6" fill="#FFFFFF"/>
+    <text xml:space="preserve" x="484.5" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#112E42">Corporate laptop</text>
+    <text xml:space="preserve" x="484.5" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Check SHA-256 and manifest</text>
+    <text xml:space="preserve" x="484.5" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Extract and verify files</text>
+    <text xml:space="preserve" x="484.5" y="257" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Verify the uploaded copies</text>
+  </g>
+  <g id="node-jfrog"><rect x="664" y="131" width="263" height="160" stroke="#63AD9D" stroke-width="1.6" fill="#E6F7F1"/>
+    <text xml:space="preserve" x="795.5" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#096D62">JFrog Artifactory</text>
+    <text xml:space="preserve" x="795.5" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Generic repository over TLS</text>
+    <text xml:space="preserve" x="795.5" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Folder named for ZIP hash</text>
+    <text xml:space="preserve" x="795.5" y="257" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">ZIP and SHA256SUMS.txt</text>
+  </g>
+  <g id="node-jump"><rect x="975" y="131" width="263" height="160" stroke="#112E42" stroke-width="1.6" fill="#112E42"/>
+    <text xml:space="preserve" x="1106.5" y="170" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#FFFFFF">Windows jump server</text>
+    <text xml:space="preserve" x="1106.5" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">Read-only HTTPS access</text>
+    <text xml:space="preserve" x="1106.5" y="231" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">Recheck hash and manifest</text>
+    <text xml:space="preserve" x="1106.5" y="257" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">Extract to a new folder</text>
+  </g>
+  <g id="node-api"><rect x="975" y="373" width="263" height="160" stroke="#7392A6" stroke-width="1.6" fill="#FFFFFF"/>
+    <text xml:space="preserve" x="1106.5" y="412" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#112E42">Mandatory preflight</text>
+    <text xml:space="preserve" x="1106.5" y="447" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Check RKE2 API permissions</text>
+    <text xml:space="preserve" x="1106.5" y="473" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Verify KubeVirt, CDI and KVM</text>
+    <text xml:space="preserve" x="1106.5" y="499" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Check media and capacity</text>
+  </g>
+  <g id="node-cdi"><rect x="664" y="373" width="263" height="160" stroke="#63AD9D" stroke-width="1.6" fill="#E6F7F1"/>
+    <text xml:space="preserve" x="795.5" y="412" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#096D62">CDI upload service</text>
+    <text xml:space="preserve" x="795.5" y="447" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Forward to cdi-uploadproxy</text>
+    <text xml:space="preserve" x="795.5" y="473" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Upload two ISOs or one</text>
+    <text xml:space="preserve" x="795.5" y="499" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">converted QCOW2 disk</text>
+  </g>
+  <g id="node-storage"><rect x="353" y="373" width="263" height="160" stroke="#63AD9D" stroke-width="1.6" fill="#E6F7F1"/>
+    <text xml:space="preserve" x="484.5" y="412" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#096D62">Persistent storage</text>
+    <text xml:space="preserve" x="484.5" y="447" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">ReadWriteOnce volumes</text>
+    <text xml:space="preserve" x="484.5" y="473" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">ISO install uses a blank disk</text>
+    <text xml:space="preserve" x="484.5" y="499" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#365367">Import uses an existing disk</text>
+  </g>
+  <g id="node-vm"><rect x="42" y="373" width="263" height="160" stroke="#112E42" stroke-width="1.6" fill="#112E42"/>
+    <text xml:space="preserve" x="173.5" y="412" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="bold" fill="#FFFFFF">Windows Server VM</text>
+    <text xml:space="preserve" x="173.5" y="447" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">KubeVirt starts it paused</text>
+    <text xml:space="preserve" x="173.5" y="473" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">ISO uses pod networking</text>
+    <text xml:space="preserve" x="173.5" y="499" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="17.6" font-weight="normal" fill="#D6E6ED">Imports start without a NIC</text>
+  </g>
+  <text xml:space="preserve" x="41" y="57.4" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="44" font-weight="bold" fill="#112E42">Windows Server on RKE2</text>
+  <text xml:space="preserve" x="1235" y="49.65" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#096D62">TECHNICAL TOPOLOGY</text>
+  <text xml:space="preserve" x="42" y="103.3" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#096D62">PACKAGE TRANSFER</text>
+  <text xml:space="preserve" x="1238" y="103.65" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="normal" fill="#365367">Both Windows hosts check the ZIP against a separately approved SHA-256 value.</text>
+  <text xml:space="preserve" x="42" y="338.3" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" fill="#096D62">RKE2 DEPLOYMENT</text>
+  <text xml:space="preserve" x="1074" y="338.65" text-anchor="end" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" fill="#112E42">An operator or GitHub Actions starts deployment separately.</text>
+  <text xml:space="preserve" x="329" y="195.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#284F6D">ZIP</text>
+  <text xml:space="preserve" x="640" y="195.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#284F6D">PUT</text>
+  <text xml:space="preserve" x="951" y="195.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#284F6D">GET</text>
+  <text xml:space="preserve" x="951" y="437.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#096D62">OK</text>
+  <text xml:space="preserve" x="640" y="437.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#096D62">Write</text>
+  <text xml:space="preserve" x="329" y="437.6" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" fill="#096D62">Disk</text>
+  <text xml:space="preserve" x="42" y="577.35" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#112E42">VM media</text>
+  <text xml:space="preserve" x="234" y="577" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="normal" fill="#365367">The jump server fetches ISOs or a single-disk OVF/OVA from JFrog separately from the ZIP.</text>
+  <text xml:space="preserve" x="42" y="626.35" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#112E42">Preflight result</text>
+  <text xml:space="preserve" x="234" y="626" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="normal" fill="#365367">A failed or incomplete check blocks cluster changes. Warnings allow deployment.</text>
+  <text xml:space="preserve" x="42" y="675.35" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" fill="#096D62">GitHub Actions</text>
+  <text xml:space="preserve" x="234" y="675" text-anchor="start" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="normal" fill="#365367">Both workflows publish preflight.json as a run artifact even on failure. Retention is seven days.</text>
+</svg>

@@ -1,0 +1,171 @@
+name: Windows Server on KubeVirt
+run-name: ${{ inputs.operation }} ${{ inputs.vm_name }} (${{ inputs.source }}) on KubeVirt
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Fresh ISO installation on the Linux runner or JFrog OVF/OVA import on the Windows jump server
+        type: choice
+        required: true
+        options: [iso, import]
+        default: iso
+      operation:
+        description: Check prerequisites, plan locally, deploy after successful checks, or finalize an ISO installation
+        type: choice
+        required: true
+        options: [preflight, plan, deploy, finalize]
+        default: plan
+      import_profile:
+        description: Import only. Approved jump server profile name (optional if only one is configured)
+        type: string
+      vm_name:
+        description: Virtual machine name
+        type: string
+        required: true
+        default: ws01
+      windows_iso:
+        description: ISO only. Windows image path relative to the Linux runner ISO directory
+        type: string
+        default: windows.iso
+      virtio_iso:
+        description: ISO only. VirtIO image path relative to the Linux runner ISO directory
+        type: string
+        default: virtio-win.iso
+      storage_class:
+        description: RKE2 StorageClass name for preflight, plan and deploy
+        type: string
+      cpu:
+        description: Number of vCPUs
+        type: number
+        default: 2
+      memory:
+        description: Guest memory in GiB
+        type: number
+        default: 8
+      disk_size:
+        description: OS disk size in GiB. For imports, allow at least the full virtual disk capacity
+        type: number
+        default: 80
+
+permissions:
+  contents: read
+
+jobs:
+  # The reusable workflow owns the Windows job's environment and concurrency lock.
+  import-on-windows:
+    if: inputs.source == 'import' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    uses: ./.github/workflows/deploy-windows-jump.yml
+    with:
+      source: import
+      operation: ${{ inputs.operation }}
+      import_profile: ${{ inputs.import_profile }}
+      vm_name: ${{ inputs.vm_name }}
+      storage_class: ${{ inputs.storage_class }}
+      cpu: ${{ fromJSON(format('{0}', inputs.cpu)) }}
+      memory: ${{ fromJSON(format('{0}', inputs.memory)) }}
+      disk_size: ${{ fromJSON(format('{0}', inputs.disk_size)) }}
+    secrets:
+      JFROG_ACCESS_TOKEN: ${{ secrets.JFROG_ACCESS_TOKEN }}
+
+  windows:
+    if: inputs.source == 'iso' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, linux, kubevirt]
+    environment: kubevirt
+    concurrency:
+      group: kubevirt-windows-${{ inputs.vm_name }}
+      cancel-in-progress: false
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the selected phase with mandatory preflight on deploy
+        id: phase
+        shell: bash
+        env:
+          OPERATION: ${{ inputs.operation }}
+          IMPORT_PROFILE: ${{ inputs.import_profile }}
+          VM_NAME: ${{ inputs.vm_name }}
+          WINDOWS_ISO: ${{ inputs.windows_iso }}
+          VIRTIO_ISO: ${{ inputs.virtio_iso }}
+          STORAGE_CLASS: ${{ inputs.storage_class }}
+          CPU: ${{ inputs.cpu }}
+          MEMORY: ${{ inputs.memory }}
+          DISK_SIZE: ${{ inputs.disk_size }}
+          ISO_ROOT: ${{ vars.KUBEVIRT_ISO_ROOT || '/srv/kubevirt/isos' }}
+          VM_NAMESPACE: ${{ vars.KUBEVIRT_NAMESPACE || 'winlab' }}
+          KUBE_CONTEXT: ${{ vars.KUBEVIRT_CONTEXT }}
+          CDI_NAMESPACE: ${{ vars.CDI_NAMESPACE || 'cdi' }}
+          UPLOAD_PROXY_URL: ${{ vars.CDI_UPLOAD_PROXY_URL }}
+          KUBECONFIG_B64: ${{ inputs.operation != 'plan' && secrets.KUBECONFIG_B64 || '' }}
+        run: |
+          set -euo pipefail
+          args=("$OPERATION" --source=iso --non-interactive)
+          if [[ "$OPERATION" == preflight || "$OPERATION" == deploy ]]; then
+            umask 077
+            report="$(mktemp -d "$RUNNER_TEMP/kubevirt-preflight.XXXXXXXX")/preflight.json"
+            printf 'path=%s\n' "$report" >> "$GITHUB_OUTPUT"
+            args+=(--report-path "$report")
+          fi
+          if [[ -n "$IMPORT_PROFILE" ]]; then
+            echo "Select import to use an import profile, or clear the profile for an ISO installation." >&2
+            exit 1
+          fi
+          if [[ "$OPERATION" != finalize ]]; then
+            if [[ "$ISO_ROOT" != /* || "$WINDOWS_ISO" == /* || "$VIRTIO_ISO" == /* ]]; then
+              echo "Use an absolute KUBEVIRT_ISO_ROOT and relative ISO paths." >&2
+              exit 1
+            fi
+          fi
+
+          if [[ "$OPERATION" != plan ]]; then
+            : "${KUBE_CONTEXT:?Set KUBEVIRT_CONTEXT in the kubevirt environment}"
+            if [[ -n "$KUBECONFIG_B64" ]]; then
+              umask 077
+              config_file=$(mktemp "$RUNNER_TEMP/kubevirt-config.XXXXXXXX")
+              trap 'rm -f -- "$config_file"' EXIT
+              printf '%s' "$KUBECONFIG_B64" | base64 --decode > "$config_file"
+              export KUBECONFIG="$config_file"
+            fi
+          fi
+          unset KUBECONFIG_B64
+          # The deploy command checks the resolved inputs before its first write.
+          python3 scripts/deploy.py "${args[@]}"
+
+      - name: Collect the validation report even if setup failed
+        id: report
+        if: always() && (inputs.operation == 'preflight' || inputs.operation == 'deploy')
+        shell: bash
+        env:
+          REPORT: ${{ steps.phase.outputs.path }}
+        run: |
+          set -euo pipefail
+          if [[ -f "$REPORT" && ! -L "$REPORT" && -s "$REPORT" ]] && python3 -I - "$REPORT" 2>/dev/null <<'PY'
+          import json, sys
+          with open(sys.argv[1], encoding="utf-8-sig") as stream:
+              report = json.load(stream)
+          valid = isinstance(report.get("checks"), list) and report["checks"] and "failed" in report and "exitCode" in report
+          sys.exit(0 if valid else 1)
+          PY
+          then
+            printf 'path=%s\n' "$REPORT" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Never publish partial output, arbitrary command errors or credentials.
+          umask 077
+          fallback="$(mktemp -d "$RUNNER_TEMP/kubevirt-failure.XXXXXXXX")/preflight.json"
+          printf '{"checkedAtUtc":"%s","source":"iso","passed":0,"warnings":0,"failed":1,"exitCode":1,"checks":[{"scope":"Workflow","check":"Validation report","status":"FAIL","message":"No complete preflight report. Check the runner and workflow setup."}]}\n' "$(date -u +%FT%TZ)" > "$fallback"
+          printf 'path=%s\n' "$fallback" >> "$GITHUB_OUTPUT"
+          echo '::error::No complete preflight report. Uploading a failure summary.'
+          exit 1
+
+      - name: Publish the preflight JSON
+        if: always() && steps.report.outputs.path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kubevirt-preflight-linux-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.report.outputs.path }}
+          retention-days: 7
+          if-no-files-found: error

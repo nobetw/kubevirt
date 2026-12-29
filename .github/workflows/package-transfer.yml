@@ -1,0 +1,59 @@
+name: Package Windows Server transfer
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_briefing:
+        description: Include the executive briefing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build and verify the transfer ZIP
+        id: package
+        shell: bash
+        env:
+          INCLUDE_BRIEFING: ${{ inputs.include_briefing }}
+        run: |
+          set -euo pipefail
+          archive=dist/rke2-windows-transfer.zip
+          if [[ "$INCLUDE_BRIEFING" == true ]]; then
+            archive=dist/rke2-windows-transfer-briefing.zip
+            python3 -I scripts/package_transfer.py build --include-briefing
+          else
+            python3 -I scripts/package_transfer.py build
+          fi
+          digest=$(sha256sum "$archive" | cut -d ' ' -f 1)
+          if [[ "$(awk 'NR == 1 { print $1 }' "$archive.sha256")" != "$digest" ]]; then
+            echo '::error::Missing or mismatched SHA-256 checksum. No transfer artifact will be published.'
+            exit 1
+          fi
+          printf 'archive=%s\n' "$archive" >> "$GITHUB_OUTPUT"
+          {
+            echo '## Transfer verification'
+            printf 'Source commit `%s`\n\n' "$GITHUB_SHA"
+            printf 'Transfer ZIP `%s`\n\n' "${archive##*/}"
+            printf 'SHA-256 `%s`\n\n' "$digest"
+            echo 'Verify the inner ZIP against this digest before extraction. GitHub wraps both files in a separate artifact archive.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publish the ZIP and its checksum
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rke2-windows-transfer-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.package.outputs.archive }}
+            ${{ steps.package.outputs.archive }}.sha256
+          if-no-files-found: error
+          retention-days: 7

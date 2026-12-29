@@ -1,0 +1,20 @@
+# Merge patch for a STOPPED ws-import VM after validating isolated boot.
+# Only for the single-NIC example in IMPORT.md. This replaces both network lists.
+# Use kubectl patch --type=merge --patch-file. This file is not a standalone VM.
+spec:
+  template:
+    spec:
+      domain:
+        devices:
+          autoattachPodInterface: true
+          interfaces:
+            - name: default
+              model: virtio
+              masquerade: {}
+              ports:
+                - name: rdp
+                  port: 3389
+                  protocol: TCP
+      networks:
+        - name: default
+          pod: {}

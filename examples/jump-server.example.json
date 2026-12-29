@@ -1,0 +1,34 @@
+{
+  "ArtifactoryUrl": "https://artifactory.example.invalid/artifactory",
+  "AuthMode": "Bearer",
+  "Username": "",
+  "WindowsArtifact": "generic-local/windows/Windows Server 2025.iso",
+  "VirtioArtifact": "generic-local/drivers/virtio-win-0.1.302.iso",
+  "WindowsSha256": "",
+  "VirtioSha256": "",
+  "QemuImgExe": "",
+  "ImportProfiles": {
+    "ws01-ova": {
+      "Artifact": "vm-exports-local/ws01/v1/ws01.ova",
+      "Sha256": "",
+      "Firmware": "uefi",
+      "DiskBus": "virtio",
+      "BootDriverReady": false
+    },
+    "ws02-ovf": {
+      "Artifact": "vm-exports-local/ws02/v1/ws02.ovf",
+      "Sha256": "",
+      "DiskSha256": "",
+      "Firmware": "bios",
+      "DiskBus": "sata",
+      "BootDriverReady": false
+    }
+  },
+  "CacheDirectory": "",
+  "PythonArtifact": "",
+  "PythonSha256": "",
+  "KubectlArtifact": "",
+  "KubectlSha256": "",
+  "VirtctlArtifact": "",
+  "VirtctlSha256": ""
+}

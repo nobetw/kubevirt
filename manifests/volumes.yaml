@@ -1,0 +1,49 @@
+# Replace STORAGE_CLASS in all three documents before creating these DataVolumes.
+# Independent of VM ownership. Do not delete ws01-os to remove installation media.
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: windows-iso
+  namespace: winlab
+spec:
+  source:
+    upload: {}
+  storage:
+    storageClassName: "STORAGE_CLASS"
+    volumeMode: Filesystem
+    accessModes: [ReadWriteOnce]
+    resources:
+      requests:
+        storage: 12Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: virtio-iso
+  namespace: winlab
+spec:
+  source:
+    upload: {}
+  storage:
+    storageClassName: "STORAGE_CLASS"
+    volumeMode: Filesystem
+    accessModes: [ReadWriteOnce]
+    resources:
+      requests:
+        storage: 2Gi
+---
+apiVersion: cdi.kubevirt.io/v1beta1
+kind: DataVolume
+metadata:
+  name: ws01-os
+  namespace: winlab
+spec:
+  source:
+    blank: {}
+  storage:
+    storageClassName: "STORAGE_CLASS"
+    volumeMode: Filesystem
+    accessModes: [ReadWriteOnce]
+    resources:
+      requests:
+        storage: 80Gi

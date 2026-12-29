@@ -1,0 +1,186 @@
+name: Windows Server on KubeVirt via Windows jump host
+run-name: ${{ inputs.operation }} ${{ inputs.vm_name }} (${{ inputs.source }}) via Windows jump host
+
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Fresh ISO installation or import an existing OVF/OVA from JFrog Artifactory
+        type: choice
+        required: true
+        options: [iso, import]
+        default: iso
+      operation:
+        description: Check prerequisites, plan locally, deploy after successful checks, or finalize an ISO installation
+        type: choice
+        required: true
+        options: [preflight, plan, deploy, finalize]
+        default: plan
+      import_profile:
+        description: Import only. Approved jump server profile name (optional if only one is configured)
+        type: string
+      vm_name:
+        description: Virtual machine name
+        type: string
+        required: true
+        default: ws01
+      storage_class:
+        description: RKE2 StorageClass name for preflight, plan and deploy
+        type: string
+      cpu:
+        description: Number of vCPUs
+        type: number
+        default: 2
+      memory:
+        description: Guest memory in GiB
+        type: number
+        default: 8
+      disk_size:
+        description: OS disk size in GiB. For imports, allow at least the full virtual disk capacity
+        type: number
+        default: 80
+  workflow_call:
+    inputs:
+      source:
+        type: string
+        required: true
+      operation:
+        type: string
+        required: true
+      import_profile:
+        type: string
+      vm_name:
+        type: string
+        required: true
+      storage_class:
+        type: string
+      cpu:
+        type: number
+        default: 2
+      memory:
+        type: number
+        default: 8
+      disk_size:
+        type: number
+        default: 80
+    secrets:
+      JFROG_ACCESS_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows-jump:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: [self-hosted, windows, kubevirt]
+    environment: kubevirt-windows
+    concurrency:
+      group: kubevirt-windows-${{ inputs.vm_name }}
+      cancel-in-progress: false
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run the selected phase with mandatory preflight on deploy
+        id: phase
+        shell: powershell
+        env:
+          OPERATION: ${{ inputs.operation }}
+          DEPLOYMENT_SOURCE: ${{ inputs.source }}
+          IMPORT_PROFILE: ${{ inputs.import_profile }}
+          VM_NAME: ${{ inputs.vm_name }}
+          STORAGE_CLASS: ${{ inputs.storage_class }}
+          CPU: ${{ inputs.cpu }}
+          MEMORY: ${{ inputs.memory }}
+          DISK_SIZE: ${{ inputs.disk_size }}
+          VM_NAMESPACE: ${{ inputs.source == 'import' && (vars.KUBEVIRT_IMPORT_NAMESPACE || 'winimport') || vars.KUBEVIRT_NAMESPACE || 'winlab' }}
+          WAIT_SECONDS: ${{ vars.KUBEVIRT_WAIT_SECONDS || (inputs.source == 'import' && '7200' || '1800') }}
+          KUBE_CONTEXT: ${{ vars.KUBEVIRT_CONTEXT }}
+          JUMP_CONFIG_PATH: ${{ vars.JUMP_CONFIG_PATH }}
+          JFROG_ACCESS_TOKEN: ${{ secrets.JFROG_ACCESS_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $reportOptions = @{}
+          if ($env:OPERATION -in @('preflight','deploy')) {
+            $dir = Join-Path $env:RUNNER_TEMP ('kubevirt-preflight-' + [guid]::NewGuid().ToString('N'))
+            $null = New-Item -ItemType Directory -Path $dir
+            $reportOptions.ReportPath = Join-Path $dir 'preflight.json'
+            "path=$($reportOptions.ReportPath)" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          }
+          if ($env:DEPLOYMENT_SOURCE -notin @('iso','import') -or $env:OPERATION -notin @('preflight','plan','deploy','finalize')) {
+            throw 'Choose iso or import, and a supported deployment phase.'
+          }
+          if ($env:DEPLOYMENT_SOURCE -eq 'import' -and $env:OPERATION -eq 'finalize') {
+            throw 'Finalize is for ISO installations only. Check the imported VM over VNC before network cutover.'
+          }
+          if ($env:DEPLOYMENT_SOURCE -eq 'iso' -and $env:IMPORT_PROFILE) {
+            throw 'Select import to use an import profile, or clear the profile for an ISO installation.'
+          }
+          if ($env:JUMP_CONFIG_PATH -notmatch '^(?:[a-z]:[\\/]|\\\\[^\\/]+\\[^\\/]+\\)') {
+            throw 'Set JUMP_CONFIG_PATH to an absolute Windows path in the kubevirt-windows environment.'
+          }
+
+          $env:JUMP_CONFIG_PATH = [System.IO.Path]::GetFullPath($env:JUMP_CONFIG_PATH)
+          $workspace = [System.IO.Path]::GetFullPath($env:GITHUB_WORKSPACE).TrimEnd('\') + '\'
+          if ($env:JUMP_CONFIG_PATH.StartsWith($workspace, [StringComparison]::OrdinalIgnoreCase)) {
+            throw 'Keep the trusted jump host configuration outside the checkout.'
+          }
+          if (-not (Test-Path -LiteralPath $env:JUMP_CONFIG_PATH -PathType Leaf)) {
+            throw 'The jump host configuration is missing or unreadable by the runner account.'
+          }
+          if ($env:OPERATION -ne 'plan' -and [string]::IsNullOrWhiteSpace($env:KUBE_CONTEXT)) {
+            throw 'Set KUBEVIRT_CONTEXT in the kubevirt-windows environment.'
+          }
+
+          if ($env:OPERATION -eq 'preflight') {
+            & .\scripts\Test-WindowsPreflight.ps1 -Source $env:DEPLOYMENT_SOURCE -ConfigPath $env:JUMP_CONFIG_PATH -NonInteractive @reportOptions
+            exit $LASTEXITCODE
+          }
+          # Deploy validates the selected JFrog source and cluster before any write.
+          & .\scripts\Deploy-Windows.ps1 -Operation $env:OPERATION -Source $env:DEPLOYMENT_SOURCE -ConfigPath $env:JUMP_CONFIG_PATH -NonInteractive @reportOptions
+
+      - name: Collect the validation report even if setup failed
+        id: report
+        if: always() && (inputs.operation == 'preflight' || inputs.operation == 'deploy')
+        shell: powershell
+        env:
+          REPORT: ${{ steps.phase.outputs.path }}
+          DEPLOYMENT_SOURCE: ${{ inputs.source }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+            $file = Get-Item -LiteralPath $env:REPORT
+            if ($file.PSIsContainer -or ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) { throw 'Invalid file' }
+            $report = [IO.File]::ReadAllText($file.FullName) | ConvertFrom-Json
+            if (!$report.checks -or $null -eq $report.failed -or $null -eq $report.exitCode) { throw 'Incomplete report' }
+          } catch {
+            # Never publish partial output, arbitrary command errors or credentials.
+            $dir = Join-Path $env:RUNNER_TEMP ('kubevirt-failure-' + [guid]::NewGuid().ToString('N'))
+            $null = New-Item -ItemType Directory -Path $dir
+            $fallback = Join-Path $dir 'preflight.json'
+            $summary = @{
+              checkedAtUtc = [DateTime]::UtcNow.ToString('o')
+              source = $(if ($env:DEPLOYMENT_SOURCE -eq 'import') { 'import' } else { 'iso' })
+              passed = 0
+              warnings = 0
+              failed = 1
+              exitCode = 1
+              checks = @(@{ scope='Workflow'; check='Validation report'; status='FAIL'; message='No complete preflight report. Check the runner and workflow setup.' })
+            }
+            [IO.File]::WriteAllText($fallback, ($summary | ConvertTo-Json -Depth 5))
+            "path=$fallback" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+            throw 'No complete preflight report. Uploading a failure summary.'
+          }
+          "path=$env:REPORT" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Publish the preflight JSON
+        if: always() && steps.report.outputs.path != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kubevirt-preflight-windows-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ steps.report.outputs.path }}
+          retention-days: 7
+          if-no-files-found: error

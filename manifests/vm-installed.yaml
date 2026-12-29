@@ -1,0 +1,59 @@
+# Normal boot. Retains the existing ws01-os DataVolume without either ISO.
+apiVersion: kubevirt.io/v1
+kind: VirtualMachine
+metadata:
+  name: ws01
+  namespace: winlab
+spec:
+  runStrategy: Manual
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ws01
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      terminationGracePeriodSeconds: 180
+      domain:
+        machine:
+          type: q35
+        firmware:
+          bootloader:
+            bios: {}
+        cpu:
+          cores: 2
+        memory:
+          guest: 8Gi
+        resources:
+          requests:
+            cpu: "2"
+            memory: 8Gi
+        features:
+          acpi: {}
+          hyperv:
+            relaxed: {}
+            vapic: {}
+            spinlocks:
+              spinlocks: 8191
+        devices:
+          interfaces:
+            - name: default
+              model: virtio
+              masquerade: {}
+              ports:
+                - name: rdp
+                  port: 3389
+                  protocol: TCP
+          disks:
+            - name: os
+              bootOrder: 1
+              disk:
+                bus: virtio
+      networks:
+        - name: default
+          pod: {}
+      volumes:
+        - name: os
+          dataVolume:
+            name: ws01-os
